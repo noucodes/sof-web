@@ -128,7 +128,7 @@ function FrameworksEntry({ order, autoFocus, onLinked }: { order: any; autoFocus
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error([data.message].flat().join(', ') || 'Could not save');
       toast.success(`Linked to Frameworks SO ${data.orderNo}-${data.orderSuffix}${data.custOrderRef ? ` (${data.custOrderRef})` : ''}`);
-      onLinked({ status: 'success', statusLabel: 'Processed', error: null, frameworksOrderNo: data.orderNo, frameworksOrderSuffix: data.orderSuffix });
+      onLinked({ status: 'success', statusLabel: 'Processed', error: null, linkedByHand: true, frameworksOrderNo: data.orderNo, frameworksOrderSuffix: data.orderSuffix });
     } catch (err: any) {
       toast.error(err.message);
     } finally {
@@ -165,6 +165,7 @@ function Summary({ order, entry }: { order: any; entry?: React.ReactNode }) {
   const lastEvent = order.error ?? order.paymentError ?? (
     order.status === 'pending' ? 'Queued. Not sent to Frameworks yet.'
     : order.invoicedAt ? `Invoiced in Frameworks on ${sydney(order.invoicedAt)}.`
+    : order.linkedByHand ? 'Linked to Frameworks by hand.'
     : 'Sent to Frameworks without errors.'
   );
 

@@ -12,6 +12,12 @@ export type Release = {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.38.2',
+    date: '2026-11-27',
+    title: 'Hand-linked orders say so',
+    fixed: ['An order linked with the "Entered in Frameworks" box now says "Linked to Frameworks by hand" on its summary, instead of "Sent to Frameworks without errors".'],
+  },
+  {
     version: '1.38.1',
     date: '2026-11-26',
     title: 'Link a hand-keyed order to Frameworks; clearer order routing approvals',
