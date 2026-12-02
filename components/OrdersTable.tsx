@@ -260,16 +260,20 @@ function TabContent({ order, tab, entry }: { order: any; tab: Tab; entry?: React
     );
   }
 
-  const response = order.invoiceStatus
-    ? { invoiceStatus: order.invoiceStatus }
-    : order.paymentError
-    ? { status: 'failed', error: order.paymentError }
+  // sof-main saves Frameworks' reply beside the payload (from 2 Dec 2026); older orders have none.
+  const { frameworksResponse, ...paymentRequest } = (order.paymentPayload ?? {}) as Record<string, unknown>;
+  const response = frameworksResponse || order.paymentError || order.invoiceStatus
+    ? {
+        ...(order.paymentError && { status: 'failed', error: order.paymentError }),
+        ...(frameworksResponse ? { frameworks: frameworksResponse } : {}),
+        ...(order.invoiceStatus && { invoiceStatus: order.invoiceStatus }),
+      }
     : null;
 
   return (
     <div className="space-y-4">
       <Section label="Request — payment payload">
-        <JsonView data={order.paymentPayload} />
+        <JsonView data={order.paymentPayload ? paymentRequest : null} />
       </Section>
       <Section label="Response — payment result">
         <JsonView data={response} />

@@ -12,6 +12,12 @@ export type Release = {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.38.3',
+    date: '2026-12-02',
+    title: 'See what Frameworks said about a payment',
+    improved: ["An order's Payment tab now shows Frameworks' own reply to the payment (payment number, and whether it was future-dated), for orders from today on. A payment Frameworks takes as future-dated, so it is not on the order, now shows as failed."],
+  },
+  {
     version: '1.38.2',
     date: '2026-11-27',
     title: 'Hand-linked orders say so',
