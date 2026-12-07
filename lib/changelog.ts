@@ -12,6 +12,12 @@ export type Release = {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.40.0',
+    date: '2026-12-07',
+    title: 'Complete shipping protection orders',
+    added: ['Orders › Shipping protection has a button to complete the ticked orders: it marks only the Shipping Protection line fulfilled in Shopify (no customer email) and tags the order shipping-protection-cleared. Untick any order to leave it alone.'],
+  },
+  {
     version: '1.39.0',
     date: '2026-12-07',
     title: 'Shipping protection report (BHQ)',
