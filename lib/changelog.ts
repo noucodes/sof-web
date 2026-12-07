@@ -12,6 +12,12 @@ export type Release = {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.39.0',
+    date: '2026-12-07',
+    title: 'Shipping protection report (BHQ)',
+    added: ['New page Orders › Shipping protection: open BHQ orders in Shopify where every item has shipped and only the Shipping Protection line is left, so they can be marked complete. Read-only.'],
+  },
+  {
     version: '1.38.3',
     date: '2026-12-02',
     title: 'See what Frameworks said about a payment',

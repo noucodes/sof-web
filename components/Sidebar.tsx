@@ -58,6 +58,7 @@ const NAV: (NavItem | { label: string; icon: Icon; admin?: boolean; items: NavIt
       { href: '/supplier-credits', label: 'Supplier credits', icon: PackageX },
       { href: '/contribution', label: 'Contribution', icon: HandCoins },
       { href: '/shipstation', label: 'MachShip', icon: Ship },
+      { href: '/shipping-protection', label: 'Shipping protection', icon: ShieldCheck },
     ],
   },
   {
