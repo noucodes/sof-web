@@ -24,6 +24,7 @@ const BRIDGE_ERRORS = [
   '[processing_error] Request failed with status code 502',
   '[processing_error] Request failed with status code 503',
   '[processing_error] Request failed with status code 504',
+  '[processing_error] https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-502/: Bridge error (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-502/): undefined',
 ];
 
 export default function RetryFailedButton() {
