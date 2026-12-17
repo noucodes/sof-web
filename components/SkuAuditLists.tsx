@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Download, TriangleAlert, X } from 'lucide-react';
 import { toast } from 'sonner';
 import SkuAuditColumnFilter, { type ColumnFilter } from '@/components/SkuAuditColumnFilter';
 import SkuAuditVendorFilter from '@/components/SkuAuditVendorFilter';
@@ -81,6 +81,35 @@ const channelWarn = (c?: StoreCell) =>
 const yesNo = (v?: boolean | null) => (v === true ? 'yes' : v === false ? 'no' : '?');
 // Older runs have no flag/inChannel; their "on" was the Enabled flag alone.
 const catsyDetail = (c?: StoreCell) => (c && 'inChannel' in c ? ` (enabled ${yesNo(c.flag)}, in channel ${yesNo(c.inChannel)})` : '');
+
+// Severity: error = customers see wrong data or can't be supplied; warning = worth a look, may be on purpose.
+type Sev = 'error' | 'warning';
+const TAB_SEV: Partial<Record<Filter, Sev>> = { missing: 'warning', notLive: 'warning', notEnabled: 'error', shopifyOnly: 'error' };
+const SEV_LABEL: Record<Sev, string> = { error: 'Error', warning: 'Warning' };
+const SEV_TONE = { error: 'failed', warning: 'pending' } as const;
+
+function SevIcon({ sev, title }: { sev: Sev; title?: string }) {
+  const Icon = sev === 'error' ? CircleAlert : TriangleAlert;
+  return <Icon role="img" aria-label={title ?? SEV_LABEL[sev]} className={`inline size-3.5 shrink-0 ${sev === 'error' ? 'text-failed' : 'text-pending'}`}><title>{title ?? SEV_LABEL[sev]}</title></Icon>;
+}
+
+// Problems on one row; with a store picked, only that store counts (matches the tabs).
+function rowIssues(r: SkuRow, only: Store | ''): { sev: Sev; text: string }[] {
+  const out: { sev: Sev; text: string }[] = [];
+  let live = '';
+  for (const s of STORES) {
+    if (only && s.key !== only) continue;
+    const c = r.stores?.[s.key];
+    if (c?.shopify === 'ACTIVE') live ||= s.label;
+    if (notEnabled(c)) out.push({ sev: 'error', text: `${s.label}: live on Shopify but off in Catsy` });
+    if (notLive(c)) out.push({ sev: 'warning', text: `${s.label}: on in Catsy but not live` });
+    const w = channelWarn(c);
+    if (w) out.push({ sev: 'warning', text: `${s.label}: Catsy ${w}` });
+  }
+  if (r.frameworks === 'missing')
+    out.unshift(live ? { sev: 'error', text: `Live on ${live} but not in Frameworks, can't be ordered` } : { sev: 'warning', text: 'Not in Frameworks' });
+  return out.sort((a, b) => (a.sev === b.sev ? 0 : a.sev === 'error' ? -1 : 1));
+}
 
 const PAGE = 500;
 
@@ -281,12 +310,20 @@ export default function SkuAuditLists({
             onClick={() => setFilter(t.key)}
             className={filter === t.key ? 'font-semibold' : 'text-muted'}
           >
+            {TAB_SEV[t.key] && t.count > 0 && <SevIcon sev={TAB_SEV[t.key]!} />}
             {t.label} <span className="text-muted font-normal">({t.count.toLocaleString()})</span>
           </Button>
         ))}
       </div>
 
-      <p className="px-5 py-2 text-xs text-muted border-b border-hair">{HINTS[filter](storeLabel)}</p>
+      <p className="px-5 py-2 text-xs text-muted border-b border-hair flex flex-wrap items-center gap-x-3 gap-y-1">
+        {TAB_SEV[filter] && <StatusPill tone={SEV_TONE[TAB_SEV[filter]!]}>{SEV_LABEL[TAB_SEV[filter]!]}</StatusPill>}
+        <span>{HINTS[filter](storeLabel)}</span>
+        <span className="ml-auto inline-flex items-center gap-3">
+          <span className="inline-flex items-center gap-1"><SevIcon sev="error" /> Error: fix it</span>
+          <span className="inline-flex items-center gap-1"><SevIcon sev="warning" /> Warning: check it</span>
+        </span>
+      </p>
 
       {storeError && (
         <p className="px-5 py-2 text-xs bg-failed-bg text-failed border-b border-hair">
@@ -312,10 +349,15 @@ export default function SkuAuditLists({
               )}
               {(rows as ShopifyOnly[]).map(v => (
                 <tr key={v.sku} className="border-t border-hair first:border-t-0 hover:bg-surface-hover">
-                  <td data-primary className="px-4 py-2 font-mono text-xs">{v.sku}</td>
+                  <td data-primary className="px-4 py-2 font-mono text-xs">
+                    <span className="inline-flex items-center gap-1.5">
+                      <SevIcon sev={v.status === 'ACTIVE' ? 'error' : 'warning'} title={v.status === 'ACTIVE' ? 'Live but not in Catsy: Catsy cannot update it' : 'Not in Catsy'} />
+                      {v.sku}
+                    </span>
+                  </td>
                   <td className="px-4 py-2 text-ink">{v.title}</td>
                   <td data-label="Shopify" data-key className="px-4 py-2">
-                    <StatusPill tone={v.status === 'ACTIVE' ? 'success' : 'neutral'}>{SHOP_LABEL[v.status]}</StatusPill>
+                    <StatusPill tone={v.status === 'ACTIVE' ? 'failed' : 'neutral'}>{SHOP_LABEL[v.status]}</StatusPill>
                   </td>
                 </tr>
               ))}
@@ -348,10 +390,15 @@ export default function SkuAuditLists({
                   <td colSpan={4 + STORES.length} className="px-4 py-10 text-center text-sm text-muted">Nothing here</td>
                 </tr>
               )}
-              {(rows as SkuRow[]).map(r => (
+              {(rows as SkuRow[]).map(r => {
+                const issues = rowIssues(r, store);
+                return (
                 <tr key={r.sku} className="border-t border-hair first:border-t-0 hover:bg-surface-hover">
                   <td data-primary className="px-4 py-2 font-mono text-xs">
-                    {r.sku}
+                    <span className="inline-flex items-center gap-1.5">
+                      {issues[0] && <SevIcon sev={issues[0].sev} title={issues.map(i => `${SEV_LABEL[i.sev]}: ${i.text}`).join('\n')} />}
+                      {r.sku}
+                    </span>
                     {r.vendorSku && r.vendorSku !== r.sku && (
                       <span className="block text-[0.6875rem] text-muted mt-0.5" title="Vendor catalogue no.">Cat. {r.vendorSku}</span>
                     )}
@@ -377,12 +424,13 @@ export default function SkuAuditLists({
                       <td key={s.key} data-label={s.label} data-key={store === s.key ? 'labelled' : undefined} className="px-4 py-2" title={`Catsy: ${catsyText(c)}${catsyDetail(c)} · Shopify: ${shopText(c)}`}>
                         <StatusPill tone={mismatch ? 'failed' : c?.shopify === 'ACTIVE' ? 'success' : 'neutral'}>{shopText(c)}</StatusPill>
                         <span className="block text-[0.6875rem] text-muted mt-0.5">Catsy {catsyText(c)}</span>
-                        {channelWarn(c) && <span className="block text-[0.6875rem] font-medium text-pending">⚠ {channelWarn(c)}</span>}
+                        {channelWarn(c) && <span className="flex items-center gap-1 text-[0.6875rem] font-medium text-pending"><SevIcon sev="warning" /> {channelWarn(c)}</span>}
                       </td>
                     );
                   })}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         )}
