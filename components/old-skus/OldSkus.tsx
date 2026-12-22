@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -17,14 +17,14 @@ export type OldSku = {
 type Decision = 'approved' | 'held' | 'pending';
 
 const TABS: { id: OldSku['status']; label: string; hint: string }[] = [
-  { id: 'pending', label: 'Needs approval', hint: 'Tick the ones to take off the websites, then Approve. Rows marked “check first” need a closer look.' },
-  { id: 'approved', label: 'Approved', hint: 'Archived in Catsy at the next 8am run (Melbourne). Undo until then.' },
+  { id: 'pending', label: 'Needs approval', hint: 'Tick the ones to take off the websites, then Approve: they’re archived in Catsy within a minute. Rows marked “check first” need a closer look.' },
+  { id: 'approved', label: 'Approved', hint: 'Being archived now. A red note means it couldn’t be: fix it, then Approve again.' },
   { id: 'held', label: 'On hold', hint: 'Left alone on every run. Move back to Needs approval to change your mind.' },
   { id: 'archived', label: 'Archived', hint: 'Archived in Catsy. Shopify follows at the next Catsy sync.' },
 ];
 const STATUS: Record<OldSku['status'], { label: string; tone: Tone }> = {
   pending: { label: 'Needs approval', tone: 'pending' },
-  approved: { label: 'Approved', tone: 'info' },
+  approved: { label: 'Archiving…', tone: 'info' },
   held: { label: 'On hold', tone: 'neutral' },
   archived: { label: 'Archived', tone: 'success' },
 };
@@ -40,6 +40,15 @@ export default function OldSkus({ rows }: { rows: OldSku[] }) {
   const [checkOnly, setCheckOnly] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<Decision | null>(null);
+
+  // Approved rows are archived by burdens-workers within seconds: refresh until they move to Archived (max 3 min).
+  const archiving = rows.some(r => r.status === 'approved' && !r.note);
+  useEffect(() => {
+    if (!archiving) return;
+    const started = Date.now();
+    const t = setInterval(() => (Date.now() - started > 180_000 ? clearInterval(t) : router.refresh()), 5000);
+    return () => clearInterval(t);
+  }, [archiving, router]);
 
   const counts = useMemo(() => Object.fromEntries(TABS.map(t => [t.id, rows.filter(r => r.status === t.id).length])), [rows]);
   const shown = useMemo(() => {
@@ -66,7 +75,7 @@ export default function OldSkus({ rows }: { rows: OldSku[] }) {
       const data = await res.json();
       if (!res.ok) throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message ?? 'Something went wrong');
       const n = data.changed.length;
-      const what = decision === 'approved' ? 'approved: archived at 8am' : decision === 'held' ? 'put on hold' : 'moved back to Needs approval';
+      const what = decision === 'approved' ? 'approved: archiving in Catsy now' : decision === 'held' ? 'put on hold' : 'moved back to Needs approval';
       toast.success(`${n} SKU${n === 1 ? '' : 's'} ${what}${data.skipped.length ? `. ${data.skipped.length} skipped (no longer on the list or already archived)` : ''}.`);
       setPicked(new Set());
       router.refresh();
@@ -153,7 +162,7 @@ export default function OldSkus({ rows }: { rows: OldSku[] }) {
                   {!r.check && !r.note && <span className="text-muted">Not in Frameworks</span>}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
-                  <StatusPill tone={STATUS[r.status].tone}>{STATUS[r.status].label}</StatusPill>
+                  <StatusPill tone={r.status === 'approved' && r.note ? 'failed' : STATUS[r.status].tone}>{r.status === 'approved' && r.note ? 'Not archived' : STATUS[r.status].label}</StatusPill>
                   {(r.status === 'archived' ? r.archivedAt : r.decidedAt) && (
                     <span className="mt-0.5 block text-xs text-muted">
                       {r.status === 'archived' ? `${when(r.archivedAt)}${r.live.length ? ' · still on Shopify until the Catsy sync' : ''}` : `${who(r.decidedBy)} · ${when(r.decidedAt)}`}

@@ -30,8 +30,8 @@ export default async function OldSkusPage() {
           <h1 className="text-[0.9375rem] font-semibold tracking-tight text-ink">Old SKUs</h1>
           <p className="max-w-3xl text-sm text-muted">
             Products still live on Burdens, BHQ or PHQ that are no longer in Frameworks. Approve the ones to take off the
-            websites: at 8am they&rsquo;re archived in Catsy (Burdens title cleared), and Shopify follows at the next Catsy
-            sync. They stay in Catsy for 12 months and come back on their own if the code returns to Frameworks.
+            websites: they&rsquo;re archived in Catsy straight away (Burdens title cleared), and Shopify follows at the next
+            Catsy sync. You&rsquo;re emailed each morning when there are new ones to approve. They stay in Catsy for 12 months and come back on their own if the code returns to Frameworks.
             Hold anything that should stay. List from the SKU audit of {formatDate(auditAt)}.
           </p>
         </div>
