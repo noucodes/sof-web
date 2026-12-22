@@ -32,6 +32,8 @@ type SkuRow = {
   frameworks: FrameworksStatus;
   branches?: Record<string, string>;
   stores?: Record<Store, StoreCell>;
+  catsyParent?: boolean; // parent made in Catsy: its variants are the Frameworks codes
+  catsyArchived?: boolean; // Catsy already archives it, Shopify sync still pending
 };
 type ShopifyOnly = { sku: string; title: string; status: ShopifyStatus };
 
@@ -107,7 +109,15 @@ function rowIssues(r: SkuRow, only: Store | ''): { sev: Sev; text: string }[] {
     if (w) out.push({ sev: 'warning', text: `${s.label}: Catsy ${w}` });
   }
   if (r.frameworks === 'missing')
-    out.unshift(live ? { sev: 'error', text: `Live on ${live} but not in Frameworks, can't be ordered` } : { sev: 'warning', text: 'Not in Frameworks' });
+    out.unshift(
+      r.catsyParent
+        ? { sev: 'warning', text: 'Parent product made in Catsy, its variants are in Frameworks (expected)' }
+        : r.catsyArchived
+          ? { sev: 'warning', text: `Archived in Catsy, waiting for the Shopify sync${live ? ` (still live on ${live})` : ''}` }
+          : live
+            ? { sev: 'error', text: `Live on ${live} but not in Frameworks, can't be ordered` }
+            : { sev: 'warning', text: 'Not in Frameworks' },
+    );
   return out.sort((a, b) => (a.sev === b.sev ? 0 : a.sev === 'error' ? -1 : 1));
 }
 
