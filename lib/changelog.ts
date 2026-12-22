@@ -12,6 +12,12 @@ export type Release = {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.41.0',
+    date: '2026-12-23',
+    title: 'Approve old SKUs before they come off the websites',
+    added: ['New page Products & stock › Old SKUs: products still live on Burdens, BHQ or PHQ that are no longer in Frameworks. Tick the ones to take off the websites and press Approve, or Hold the ones that should stay. Approved ones are archived in Catsy at 8am and come off Shopify at the next Catsy sync. Nothing is archived without an approval.'],
+  },
+  {
     version: '1.40.0',
     date: '2026-12-07',
     title: 'Complete shipping protection orders',

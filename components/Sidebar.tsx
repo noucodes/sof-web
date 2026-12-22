@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import {
+import { Archive,
   ChevronRight,
   ShieldCheck,
   LayoutDashboard,
@@ -67,6 +67,7 @@ const NAV: (NavItem | { label: string; icon: Icon; admin?: boolean; items: NavIt
     items: [
       { href: '/b2b-sync', label: 'B2B Price Sync', icon: ArrowLeftRight },
       { href: '/sku-audit', label: 'SKU Audit', icon: ListChecks },
+      { href: '/old-skus', label: 'Old SKUs', icon: Archive },
     ],
   },
   {
