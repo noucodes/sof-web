@@ -12,6 +12,12 @@ export type Release = {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.41.1',
+    date: '2026-12-23',
+    title: 'Old SKUs: clearer wording',
+    fixed: ['Old SKUs page now says when the Burdens title is cleared: the morning after the product is off every store, not at the moment it is archived.'],
+  },
+  {
     version: '1.41.0',
     date: '2026-12-23',
     title: 'Approve old SKUs before they come off the websites',
